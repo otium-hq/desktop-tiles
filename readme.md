@@ -6,13 +6,13 @@
 
 ## Tiles
 
-One shape for every color. The front holds 21 tiles, and they snap in by hand in any orientation.
+One shape for every color. Walnut gets a plastic base because the clip hooks are too fine to cut in wood. The front holds 21 tiles, and they snap in by hand in any orientation.
 
 | Set | Tile material |
 |---|---|
 | Black | PC+ABS |
 | White | PC+ABS |
-| Walnut | walnut face |
+| Walnut | walnut face glued to a PC+ABS clip base |
 
 ## Framework's tile
 
