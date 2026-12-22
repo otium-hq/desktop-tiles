@@ -1,6 +1,6 @@
 ## Project Overview
 
-Walnut tiles for the Framework Desktop. One parametric model in Python (CadQuery), shop drawings (ezdxf), renders for the website (Blender). See [`../otium/readme.md`](../otium/readme.md) for the system.
+Black, white and walnut front tiles for the Framework Desktop. One parametric model in Python (CadQuery), shop drawings (ezdxf), renders for the website (Blender). See [`../otium/readme.md`](../otium/readme.md) for the system.
 
 ## Core Directive
 

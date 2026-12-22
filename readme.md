@@ -2,13 +2,35 @@
 
 ![](https://img.shields.io/gitlab/pipeline-status/otium-hq/desktop-tiles?branch=main&logo=gitlab)
 
-> Walnut tiles for the Framework Desktop that ships with OTIUM. One parametric model, with material and size as settings. See the [system](../otium/readme.md).
+> Front tiles for the Framework Desktop that ships with OTIUM, in black, white and walnut. One parametric model, with material and size as settings. See the [system](../otium/readme.md).
 
-## Part
+## Tiles
 
-| Part | Material | Made from |
-|---|---|---|
-| Framework Desktop tile | walnut | Framework's CC BY 4.0 tile file, `Tiles/FRAMEWORK_DESKTOP_BLANK_TILE.stp` in [Framework-Desktop](https://github.com/FrameworkComputer/Framework-Desktop) |
+One shape for every color. The front holds 21 tiles, and they snap in by hand in any orientation.
+
+| Set | Tile material |
+|---|---|
+| Black | PC+ABS |
+| White | PC+ABS |
+| Walnut | walnut face |
+
+## Framework's tile
+
+What ours has to match, from Framework's published [drawing](https://github.com/FrameworkComputer/Framework-Desktop/blob/main/Tiles/FRAMEWORK_DESKTOP_BLANK_TILE_V0.pdf):
+
+| | |
+|---|---|
+| Face | 28.45 × 28.45 mm, ±0.05 |
+| Thickness | 2.60 mm, ±0.05; 4.30 mm with the clips |
+| Clip hooks | features of 0.40 to 1.20 mm, ±0.05 |
+| Material | Covestro Bayblend FR3040 R35: PC+ABS, 35% recycled, flame rating V0 |
+| Finish | black, molded in color, texture MT-11015 |
+
+Source files, all CC BY 4.0, in [Framework-Desktop/Tiles](https://github.com/FrameworkComputer/Framework-Desktop/tree/main/Tiles):
+
+- `FRAMEWORK_DESKTOP_BLANK_TILE.stp`: the tile solid, clips included. We start from this.
+- `framework_desktop_blank_tile_v0_1.dxf` to `_3.dxf`: the drawing sheets
+- `fw_desktop_front_cover.stl`: the cover the tiles snap into, for test-fitting prints
 
 ## Workflow
 
