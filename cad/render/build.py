@@ -1,4 +1,4 @@
-"""poe render: output/renders/tile.png, the slotted walnut tile up close."""
+"""poe render: output/renders/tile.png, one walnut tile up close."""
 
 from pathlib import Path
 from typing import Final
@@ -16,7 +16,7 @@ def main() -> None:
     """Render the cfg.yml tile."""
     RENDERS_DIR.mkdir(parents=True, exist_ok=True)
     path = RENDERS_DIR / "tile.png"
-    render_still(load_design().tile, path, RESOLUTION, SAMPLES)
+    render_still(load_design().tile.floating_face, path, RESOLUTION, SAMPLES)
     print(f"wrote {path}")
 
 

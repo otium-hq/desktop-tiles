@@ -1,4 +1,4 @@
-"""Full-set shop file (poe fab), written only after the owner picked a front and signed off.
+"""Full-set shop file (poe fab), written only after the owner signed off.
 
 Reason: looks and feel are a human call. The owner holds a sample and records it in cfg.yml.
 """
@@ -7,41 +7,32 @@ import sys
 from pathlib import Path
 from typing import Final
 
-from cad.model.build import DIAGONAL, SLOTTED, STRAIGHT
 from cad.model.sheet import write_sheet
 from sim.config import Design, load_design
 from sim.gates import run_gates
 
 FAB_DIR: Final = Path("output/fab")
+# 21 faces: 15 straight or across, 6 diagonal, as in tile/pictures/front_floating.png
+FULL_SET: Final = [0] * 15 + [45] * 6
 
 
 def write_fab(design: Design, out_dir: Path) -> None:
-    """Write the 21-face sheet for the picked front.
+    """Write the sheet for one server front.
 
     Args:
         design: Everything cfg.yml holds.
         out_dir: Destination folder; must exist.
 
     Raises:
-        PermissionError: no front picked, or prototype_signoff is null.
+        PermissionError: prototype_signoff is null.
         ValueError: a design gate fails.
     """
-    tile = design.tile
-    if tile.front is None or design.prototype_signoff is None:
-        raise PermissionError(
-            "tile.front or prototype_signoff is null: hold a sample first"
-        )
-    failed = [g for g in run_gates(tile) if not g.passed]
+    if design.prototype_signoff is None:
+        raise PermissionError("prototype_signoff is null: hold a sample first")
+    failed = [g for g in run_gates(design.tile) if not g.passed]
     if failed:
         raise ValueError(f"design gates failed: {failed}")
-    match tile.front:
-        case "slotted":
-            face, parts = tile.flush_face, [SLOTTED] * 12 + [STRAIGHT] * 9
-        case "solid":
-            face, parts = tile.flush_face, [STRAIGHT] * 14 + [DIAGONAL] * 7
-        case "floating":
-            face, parts = tile.floating_face, [STRAIGHT] * 14 + [DIAGONAL] * 7
-    write_sheet(tile, face, parts, out_dir / f"ponoko_{tile.front}_set.dxf")
+    write_sheet(design.tile.floating_face, FULL_SET, out_dir / "walnut_set.dxf")
 
 
 def main() -> int:

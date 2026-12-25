@@ -1,11 +1,11 @@
 """Design inputs loaded from cfg.yml.
 
 No defaults on purpose: a null shape raises a validation error, so nothing
-gets built on a value nobody chose. Only the owner's two choices may be null.
+gets built on a value nobody chose. Only the owner's sign-off may be null.
 """
 
 from pathlib import Path
-from typing import Final, Literal
+from typing import Final
 
 import pint
 import yaml
@@ -14,11 +14,10 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from sim.constants import ureg
 
 CFG_PATH: Final = Path("cfg.yml")
-Front = Literal["solid", "slotted", "floating"]
 
 
 class Lengths(BaseModel):
-    """Parses strings like '2.4 mm' into pint lengths."""
+    """Parses strings like '26.0 mm' into pint lengths."""
 
     model_config = ConfigDict(arbitrary_types_allowed=True, frozen=True)
 
@@ -42,28 +41,17 @@ class FloatingFace(Face):
     """A face held off the tile by foam pads."""
 
     standoff: pint.Quantity
-
-
-class Slots(Lengths):
-    """Parallel slots, centred on the tile."""
-
-    count: int
-    width: pint.Quantity
-    length: pint.Quantity
-    pitch: pint.Quantity
-    crossbar: pint.Quantity
-    face_margin: pint.Quantity
+    pad_side: pint.Quantity
+    pad_inset: pint.Quantity
 
 
 class Tile(BaseModel):
-    """The walnut tile: two kinds of face, and the slots."""
+    """The walnut tile's two kinds of face."""
 
     model_config = ConfigDict(frozen=True)
 
-    front: Front | None
-    flush_face: Face
     floating_face: FloatingFace
-    slots: Slots
+    flush_face: Face
 
 
 class Design(BaseModel):

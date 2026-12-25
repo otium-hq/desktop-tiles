@@ -34,7 +34,7 @@ drawing = { cmd = "python cad/drawing/build.py", env = { PYTHONPATH = "." } }
 render = { cmd = "python cad/render/build.py", env = { PYTHONPATH = "." } }
 fronts = { cmd = "python cad/render/fronts.py", env = { PYTHONPATH = "." } }
 fab = { cmd = "python cad/model/fab.py", env = { PYTHONPATH = "." } }
-inspect-model = "bash -c 'nohup freecad tile/base_slotted.step &>/dev/null &'"
+inspect-model = "bash -c 'nohup freecad tile/walnut_tile.step &>/dev/null &'"
 
 [tool.coverage.run]
 omit = ["*/test_*.py"]

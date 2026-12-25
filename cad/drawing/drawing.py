@@ -1,6 +1,6 @@
-"""Drawing of the slotted base for the print shop: front view, side view, dimensions, notes.
+"""Drawing of the walnut face for a wood shop: back view with the pads, side view, dimensions, notes.
 
-ezdxf draws real DIMENSION entities headless; the front view is the solid's own flat face.
+ezdxf draws real DIMENSION entities headless; the outlines are the solids' own flat faces.
 """
 
 import subprocess
@@ -12,8 +12,8 @@ from ezdxf.addons.drawing import Frontend, RenderContext, layout, svg
 from ezdxf.addons.drawing.config import BackgroundPolicy, ColorPolicy, Configuration
 from ezdxf.document import Drawing
 
-from cad.model.tile import build_base, slot_rows
-from sim.config import Tile
+from cad.model.tile import build_face, build_pads, pad_offset
+from sim.config import FloatingFace
 from sim.constants import ureg
 
 DXF_VERSION: Final = "R2010"
@@ -32,55 +32,53 @@ DIM_STYLE: Final[dict[str, float]] = {
     "dimzin": 8,
 }
 NOTES: Final = (
-    "WALNUT TILE BASE, SLOTTED. ALL SIZES IN MM. SLOTS ARE SYMMETRIC ABOUT THE CENTERLINES.",
-    "BLACK ABS-LIKE RESIN, NO PAINT. FRONT FLAT AND FREE OF SUPPORT MARKS: VENEER GOES THERE.",
-    "HOOKS AND TABS FOLLOW THE STEP FILE. DON'T SAND THEM. OUTER WIDTH +0.05/-0.10, REST ISO 2768-M.",
+    "WALNUT FACE, SEEN FROM THE BACK. ALL SIZES IN MM. PADS ARE SYMMETRIC ABOUT THE CENTERLINES.",
+    "SOLID BLACK WALNUT, KILN DRIED, NO PLYWOOD, NO BACKING. SIDE +/-0.15, THICKNESS +/-0.10.",
+    "GRAIN PARALLEL TO ONE SIDE ON 15 OF 21 FACES, AT 45 DEGREES ON 6 OF 21.",
+    "FRONT SANDED TO 220, EDGES BROKEN BY HAND. CUT FIRST, THEN OIL ALL SIX SIDES THE SAME.",
+    "PAD AREAS STAY FREE OF OIL. WE FIT THE PADS.",
 )
 
 
-def build_drawing(tile: Tile) -> Drawing:
-    """Build the drawing from the solid and cfg.
+def build_drawing(face: FloatingFace) -> Drawing:
+    """Build the drawing from the solids and cfg.
 
     Args:
-        tile: Shapes from cfg.yml.
+        face: The floating face from cfg.yml.
 
     Returns:
         ezdxf document with VIEW, CENTER, DIM and NOTE layers.
     """
-    base = build_base(tile, slotted=True)
-    box = base.val().BoundingBox()
-    half, height = box.xlen / 2, box.zlen
-    width, length, bar = (
-        q.to(ureg.mm).magnitude
-        for q in (tile.slots.width, tile.slots.length, tile.slots.crossbar)
-    )
-    top_row = slot_rows(tile)[-1]
+    solid = build_face(face)
+    box = solid.val().BoundingBox()
+    half, thickness = box.xlen / 2, box.zlen
+    pad, at = face.pad_side.to(ureg.mm).magnitude, pad_offset(face)
     dxf = (
         DxfDocument(dxfversion=DXF_VERSION, setup=True)
         .add_layer("VIEW")
         .add_layer("CENTER", linetype="CENTER")
         .add_layer("DIM", color=1)
         .add_layer("NOTE")
-        .add_shape(base.faces(">Z").val(), "VIEW")
+        .add_shape(solid.faces("<Z"), "VIEW")
+        .add_shape(build_pads(face).faces(">Z"), "VIEW")
     )
     msp = dxf.document.modelspace()
     y_top = -half - VIEW_GAP_MM
-    y_bot = y_top - height
+    y_bot = y_top - thickness
     corners = [(-half, y_bot), (half, y_bot), (half, y_top), (-half, y_top)]
     msp.add_lwpolyline(corners, close=True, dxfattribs={"layer": "VIEW"})
     reach = half + 2
-    for start, end in (((-reach, 0), (reach, 0)), ((0, -half), (0, reach))):
+    for start, end in (((-reach, 0), (reach, 0)), ((0, -reach), (0, reach))):
         msp.add_line(start, end, dxfattribs={"layer": "CENTER", "ltscale": 0.1})
 
     # line position, first point, second point, angle
     edge = half + DIM_OFFSET_MM
     dims = [
         ((0, edge + 3), (-half, half), (half, half), 0),
+        ((edge + 3, 0), (half, -half), (half, half), 90),
         ((edge, y_top), (half, y_bot), (half, y_top), 90),
-        ((0, edge), (-length / 2, top_row), (length / 2, top_row), 0),
-        ((0, -half - 3), (-bar / 2, -top_row), (bar / 2, -top_row), 0),
-        ((-edge, 0), (0, 0), (0, top_row), 90),
-        ((edge, 0), (0, top_row - width / 2), (0, top_row + width / 2), 90),
+        ((0, edge), (0, at), (at, at), 0),
+        ((-edge, 0), (-at, at - pad / 2), (-at, at + pad / 2), 90),
     ]
     for line, p1, p2, angle in dims:
         msp.add_linear_dim(

@@ -1,27 +1,18 @@
-"""Design gates: the shops' limits, and the base surviving a thumb. Each compares designed with limit."""
+"""Design gates: faces never touch, stay flat, and let the air out. Each compares designed with limit."""
 
 import pint
 from pydantic import BaseModel, ConfigDict
 
-from sim.config import Face, Tile
-from sim.constants import (
-    HOOK_LINE,
-    HOOK_POST,
-    SKIN_BACK,
-    TILE_HEIGHT,
-    TILE_PITCH,
-    ureg,
-)
+from sim.config import Face, FloatingFace, Tile
+from sim.constants import TILE_PITCH, ureg
 from sim.materials import (
+    CUP_LIMIT,
+    FOAM_ACCURACY,
     GLUE_ACCURACY,
     LASER_ACCURACY,
     MOISTURE_SWING,
-    SAFETY_FACTOR,
+    OPENING_LIMIT,
     SHEETS,
-    SLA_MIN_HOLE,
-    SLA_MIN_WALL,
-    SLA_TENSILE,
-    THUMB_PRESS,
     WALNUT_SWELL,
 )
 
@@ -44,38 +35,36 @@ def _gate(name: str, designed: pint.Quantity, limit: pint.Quantity) -> GateResul
     )
 
 
-def base_skin(tile: Tile) -> pint.Quantity:
-    """Thinnest wall left behind the face in the thin base: the base is cut for the thickest veneer."""
-    return TILE_HEIGHT - SKIN_BACK - SHEETS[tile.flush_face.material].thickest
-
-
-def slot_to_hook(tile: Tile) -> pint.Quantity:
-    """Plastic between the outer slot's round end and the hook's inner side."""
-    slots = tile.slots
-    end_x = (slots.count - 1) / 2 * slots.pitch
-    end_y = (slots.length - slots.width) / 2
-    return (HOOK_LINE - end_x - end_y) / 2**0.5 - slots.width / 2
-
-
-def press_strength(tile: Tile) -> pint.Quantity:
-    """Force that breaks the base's inner bars.
-
-    Reason: worst case, the inner bars carry the whole thumb and the glued veneer helps nothing.
-    Bar fixed at both ends, load in the middle: M = F L / 8, stress = M / (b h^2 / 6).
-    """
-    slots, skin = tile.slots, base_skin(tile)
-    bars = (slots.count - 1) * (slots.pitch - slots.width)
-    span = (slots.length - slots.crossbar) / 2
-    return (SLA_TENSILE * bars * skin**2 / 6 * 8 / span).to(ureg.N)
-
-
-def face_gap(face: Face) -> tuple[pint.Quantity, pint.Quantity]:
-    """Gap between two faces, and the worst that can close it.
+def gap_closers(face: Face) -> pint.Quantity:
+    """The most that can eat into the gap between two faces.
 
     Reason: both cut big, both glued towards each other, both swollen by damp air.
     """
     swell = face.side * WALNUT_SWELL * MOISTURE_SWING
-    return TILE_PITCH - face.side, LASER_ACCURACY + 2 * GLUE_ACCURACY + swell
+    return LASER_ACCURACY + 2 * GLUE_ACCURACY + swell
+
+
+def flat_from(face: Face) -> pint.Quantity:
+    """Thinnest solid face that cups no more than CUP_LIMIT.
+
+    Reason: worst case, one side fully damp and the other dry. It bends to a radius of
+    thickness / swell, so the middle rises side^2 / 8 / radius. Pads aren't counted on to hold it.
+    """
+    swell = WALNUT_SWELL * MOISTURE_SWING
+    return (face.side**2 * swell / (8 * CUP_LIMIT)).to(ureg.mm)
+
+
+def edge_opening(face: FloatingFace) -> pint.Quantity:
+    """Air's way out under the four edges: thinnest foam, two pads in the way on each side."""
+    return (
+        4 * (face.side - 2 * face.pad_side) * face.standoff * (1 - FOAM_ACCURACY)
+    ).to(ureg.mm**2)
+
+
+def front_opening(face: Face) -> pint.Quantity:
+    """Open strip around one face, seen from the front, with the gap at its smallest."""
+    side = face.side + gap_closers(face)
+    return (TILE_PITCH**2 - side**2).to(ureg.mm**2)
 
 
 def run_gates(tile: Tile) -> list[GateResult]:
@@ -87,17 +76,11 @@ def run_gates(tile: Tile) -> list[GateResult]:
     Returns:
         One GateResult per gate.
     """
-    slots = tile.slots
-    veneer = SHEETS[tile.flush_face.material]
-    strip = slots.pitch - slots.width - 2 * slots.face_margin
+    flush, floating = tile.flush_face, tile.floating_face
     return [
-        # Reason: both edges of a strip can be off by the laser's accuracy
-        _gate("veneer_strip", strip - 2 * LASER_ACCURACY, veneer.min_feature),
-        _gate("face_margin", slots.face_margin, LASER_ACCURACY + GLUE_ACCURACY),
-        _gate("flush_gap", *face_gap(tile.flush_face)),
-        _gate("floating_gap", *face_gap(tile.floating_face)),
-        _gate("base_bar", slots.pitch - slots.width, SLA_MIN_WALL),
-        _gate("base_slot", slots.width, SLA_MIN_HOLE),
-        _gate("slot_to_hook", slot_to_hook(tile), HOOK_POST),
-        _gate("press_strength", press_strength(tile), SAFETY_FACTOR * THUMB_PRESS),
+        _gate("flush_gap", TILE_PITCH - flush.side, gap_closers(flush)),
+        _gate("floating_gap", TILE_PITCH - floating.side, gap_closers(floating)),
+        _gate("thickness", SHEETS[floating.material].thinnest, flat_from(floating)),
+        _gate("edge_opening", edge_opening(floating), OPENING_LIMIT),
+        _gate("front_opening", front_opening(floating), OPENING_LIMIT),
     ]

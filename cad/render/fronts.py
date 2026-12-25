@@ -10,16 +10,14 @@ from typing import Final
 
 import pint
 
-from cad.model.tile import slot_rows
 from sim.config import Tile, load_design
 from sim.constants import TILE_PITCH, TILE_SIDE, ureg
 
 PICTURES_DIR: Final = Path("tile/pictures")
-# Three walnut fronts, then Framework's own gray and black sets
-FRONTS: Final = ("solid", "slotted", "floating", "gray", "black")
+# The walnut front, flush veneer for comparison, then Framework's own gray and black sets
+FRONTS: Final = ("floating", "flush", "gray", "black")
 COLUMNS: Final = 3
 ROWS: Final = 7
-SLOTTED_ROWS: Final = 4
 # Reason: Framework's cover CAD is 96.8 x 218.25. The foot and ports under it are by eye.
 COVER_MM: Final = (96.8, 218.25)
 FOOT_MM: Final = 10.0
@@ -81,19 +79,6 @@ def _grooved(color: str, dark: str) -> str:
     )
 
 
-def _slots(tile: Tile, index: int) -> str:
-    """Slots in the veneer. Framework's grooves run across them, so every groove opens into every slot."""
-    margin = 2 * _mm(tile.slots.face_margin)
-    width, length = _mm(tile.slots.width) + margin, _mm(tile.slots.length) + margin
-    shape = f'rx="{width / 2}"'
-    holes = "".join(_rect(length, width, shape, y=y) for y in slot_rows(tile))
-    below = _grooved("#262627", "#040404")
-    return (
-        f'<clipPath id="slot{index}">{holes}</clipPath>'
-        f'<g clip-path="url(#slot{index})"><g transform="rotate(90)">{below}</g></g>'
-    )
-
-
 def _walnut(tile: Tile, front: str, index: int, angle: int) -> str:
     """One walnut tile. Diagonal is a straight square with its grain turned."""
     floating = front == "floating"
@@ -102,26 +87,20 @@ def _walnut(tile: Tile, front: str, index: int, angle: int) -> str:
     side = _mm(TILE_SIDE)
     under = (
         _grooved("#1d1d1e", "#0c0c0d")
-        + _rect(size, size, 'fill="#000" opacity="0.7" filter="url(#blur)"', 0.4, 0.8)
+        + _rect(size, size, 'fill="#000" opacity="0.7" filter="url(#blur)"', 0.6, 1.2)
         if floating
         else _rect(side, side, f'fill="{BLACK}"')
     )
-    slots = _slots(tile, index) if front == "slotted" and _is_slotted(index) else ""
     return (
         f'{under}<clipPath id="face{index}">{_rect(size, size, "")}</clipPath>'
         f'<g clip-path="url(#face{index})"><g transform="rotate({angle % 90})">'
-        f"{_grain(index)}</g></g>{slots}"
+        f"{_grain(index)}</g></g>"
     )
-
-
-def _is_slotted(index: int) -> bool:
-    """Top rows, where the case's grille is."""
-    return index < SLOTTED_ROWS * COLUMNS
 
 
 def _tile(tile: Tile, front: str, index: int) -> str:
     """One tile at its place in the 3 x 7 grid."""
-    angle = 90 if front == "slotted" and _is_slotted(index) else ANGLES[index]
+    angle = ANGLES[index]
     match front:
         case "gray":
             inner = _grooved("#b9babb", "#77787a")

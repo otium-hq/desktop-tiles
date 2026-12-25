@@ -21,7 +21,9 @@ def test_render_writes_png_at_requested_size(tmp_path):
     path = tmp_path / "tile.png"
 
     # Act
-    render_still(load_design().tile, path, resolution=(320, 240), samples=4)
+    render_still(
+        load_design().tile.floating_face, path, resolution=(320, 240), samples=4
+    )
 
     # Assert
     assert _png_size(path) == (320, 240)

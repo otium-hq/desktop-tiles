@@ -18,11 +18,11 @@ def test_quantity_strings_parse_to_mm():
     assert design.tile.flush_face.side.to(ureg.mm).magnitude == pytest.approx(27.8)
 
 
-def test_null_slot_width_is_refused(tmp_path: Path):
-    """Arrange: slot width null. Act / Assert: validation error, not a default."""
+def test_null_standoff_is_refused(tmp_path: Path):
+    """Arrange: standoff null. Act / Assert: validation error, not a default."""
     # Arrange
     cfg = tmp_path / "cfg.yml"
-    cfg.write_text(Path("cfg.yml").read_text().replace('"2.4 mm"', "null"))
+    cfg.write_text(Path("cfg.yml").read_text().replace('"2.2 mm"', "null"))
 
     # Act / Assert
     with pytest.raises(pydantic.ValidationError):

@@ -10,9 +10,9 @@ from typing import Final
 import bpy
 import cadquery as cq
 
-from cad.model.tile import build_base, build_face
+from cad.model.tile import build_face, build_pads, load_blank
 from cad.render.looks import BLACK_PLASTIC, WALNUT, Look
-from sim.config import Tile
+from sim.config import FloatingFace
 
 MM_TO_M: Final = 0.001
 # Reason: 0.05 mm chord error keeps hole edges smooth at website sizes without a huge mesh
@@ -76,23 +76,21 @@ def _camera(size_m: float) -> None:
 
 
 def render_still(
-    tile: Tile, path: Path, resolution: tuple[int, int], samples: int
+    face: FloatingFace, path: Path, resolution: tuple[int, int], samples: int
 ) -> None:
-    """Render one PNG of the slotted walnut tile on its thin base.
+    """Render one PNG of one walnut tile.
 
     Args:
-        tile: Shapes from cfg.yml.
+        face: The floating face from cfg.yml.
         path: Destination .png file.
         resolution: Width and height in pixels.
         samples: Cycles samples per pixel; more is cleaner and slower.
     """
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    base = build_base(tile, slotted=True)
-    top = base.val().BoundingBox().zmax
-    face = build_face(tile, tile.flush_face, slotted=True).translate((0, 0, top))
-    part = _part_mesh(base)
+    part = _part_mesh(load_blank())
     _apply_look(part, BLACK_PLASTIC)
-    _apply_look(_part_mesh(face), WALNUT)
+    _apply_look(_part_mesh(build_pads(face)), BLACK_PLASTIC)
+    _apply_look(_part_mesh(build_face(face)), WALNUT)
     size_m = max(part.dimensions)
     _floor_and_light(size_m)
     _camera(size_m)

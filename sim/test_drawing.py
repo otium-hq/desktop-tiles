@@ -1,4 +1,4 @@
-"""Base drawing: the dimensions a shop needs to quote it, measured from the design."""
+"""Face drawing: the dimensions a shop needs to quote it, measured from the design."""
 
 import pytest
 
@@ -6,13 +6,15 @@ from cad.drawing.drawing import build_drawing
 from sim.config import load_design
 
 
-def test_drawing_dimensions_measure_the_base():
-    """Arrange: cfg.yml. Act: build drawing. Assert: width, height, slot length, slot width, pitch, crossbar."""
+def test_drawing_dimensions_measure_the_face():
+    """Arrange: cfg.yml. Act: build drawing. Assert: side twice, thickness, pad centre from the centerline, pad side."""
     # Arrange
-    expected = [28.4, 3.8, 19.0, 2.4, 4.6, 2.2]
+    expected = [26.0, 26.0, 2.0, 9.0, 4.0]
 
     # Act
-    dims = build_drawing(load_design().tile).modelspace().query("DIMENSION")
+    dims = (
+        build_drawing(load_design().tile.floating_face).modelspace().query("DIMENSION")
+    )
 
     # Assert
     assert sorted(d.get_measurement() for d in dims) == pytest.approx(
