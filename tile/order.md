@@ -63,7 +63,7 @@ Straight and across are the same face: turn it a quarter. **Order now:** the fac
 | Item | Price | For |
 |---|---|---|
 | Walnut sheet 1/16 in (1.6 mm), 3 sq ft: [Lee Valley](https://www.leevalley.com/en-us/shop/tools/supplies/inlay-and-veneering/118925-1-16-inch-walnut-veneer-sheets) | $21, search 2026-12-25 | 3 faces of 26 mm, cut by us with a knife and a steel ruler |
-| Black foam tape, 1.1 mm, like [3M VHB 5952](https://www.3m.com/3M/en_US/p/d/b40065688/) | [$74 for 250 squares of 1 in](https://zoro.com/3m-3m-5952-black-vhb-tape-1in-x-1in-250pk-3m-5952-1-x-1-250/i/G803539780), search 2026-12-25. No small roll with a price found | 28 pads |
+| Black double-sided foam tape, about 1 mm thick, any brand | a small roll, hardware store | 28 pads, two layers each. For the full sets: [3M VHB 5952](https://www.3m.com/3M/en_US/p/d/b40065688/), 1.1 mm |
 
 ## Put it together
 
