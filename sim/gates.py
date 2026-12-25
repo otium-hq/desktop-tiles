@@ -1,19 +1,24 @@
-"""Design gates: stock thickness, minimum hole, hole-to-edge distance.
-
-Each gate compares a designed value with the shop's limit. A non-stock thickness raises
-in process_for before any gate runs, so the other gates never see a thickness the shop can't supply.
-"""
+"""Design gates: faces never touch, stay flat, and let the air out. Each compares designed with limit."""
 
 import pint
 from pydantic import BaseModel, ConfigDict
 
-from sim.config import CoasterParams
-from sim.constants import ureg
-from sim.dfm import min_edge_distance, min_hole, process_for
+from sim.config import Face, FloatingFace, Tile
+from sim.constants import TILE_PITCH, ureg
+from sim.materials import (
+    CUP_LIMIT,
+    FOAM_ACCURACY,
+    GLUE_ACCURACY,
+    LASER_ACCURACY,
+    MOISTURE_SWING,
+    OPENING_LIMIT,
+    SHEETS,
+    WALNUT_SWELL,
+)
 
 
 class GateResult(BaseModel):
-    """One gate: what we designed, the shop's limit, and whether designed >= limit."""
+    """One gate: what we designed, the limit, and whether designed >= limit."""
 
     model_config = ConfigDict(arbitrary_types_allowed=True, frozen=True)
 
@@ -24,44 +29,58 @@ class GateResult(BaseModel):
 
 
 def _gate(name: str, designed: pint.Quantity, limit: pint.Quantity) -> GateResult:
-    """Pass when designed >= limit, compared in mm."""
-    d, lim = designed.to(ureg.mm), limit.to(ureg.mm)
+    """Pass when designed >= limit."""
     return GateResult(
-        name=name, designed=d, limit=lim, passed=d.magnitude >= lim.magnitude
+        name=name, designed=designed, limit=limit, passed=bool(designed >= limit)
     )
 
 
-def edge_distance(params: CoasterParams) -> pint.Quantity:
-    """Closest hole edge to the part edge.
+def gap_closers(face: Face) -> pint.Quantity:
+    """The most that can eat into the gap between two faces.
 
-    Reason: a hole at angle a sits side/2 - ring*cos(a) - d/2 from the nearest straight edge, smallest
-    at a = 0, so side/2 - ring - d/2 bounds every hole. Valid while the holes stay clear of the corner arcs.
+    Reason: both cut big, both glued towards each other, both swollen by damp air.
     """
-    return params.side / 2 - params.hole_circle_diameter / 2 - params.hole_diameter / 2
+    swell = face.side * WALNUT_SWELL * MOISTURE_SWING
+    return LASER_ACCURACY + 2 * GLUE_ACCURACY + swell
 
 
-def run_gates(params: CoasterParams) -> list[GateResult]:
+def flat_from(face: Face) -> pint.Quantity:
+    """Thinnest solid face that cups no more than CUP_LIMIT.
+
+    Reason: worst case, one side fully damp and the other dry. It bends to a radius of
+    thickness / swell, so the middle rises side^2 / 8 / radius. Pads aren't counted on to hold it.
+    """
+    swell = WALNUT_SWELL * MOISTURE_SWING
+    return (face.side**2 * swell / (8 * CUP_LIMIT)).to(ureg.mm)
+
+
+def edge_opening(face: FloatingFace) -> pint.Quantity:
+    """Air's way out under the four edges: thinnest foam, two pads in the way on each side."""
+    return (
+        4 * (face.side - 2 * face.pad_side) * face.standoff * (1 - FOAM_ACCURACY)
+    ).to(ureg.mm**2)
+
+
+def front_opening(face: Face) -> pint.Quantity:
+    """Open strip around one face, seen from the front, with the gap at its smallest."""
+    side = face.side + gap_closers(face)
+    return (TILE_PITCH**2 - side**2).to(ureg.mm**2)
+
+
+def run_gates(tile: Tile) -> list[GateResult]:
     """Run every gate against the design.
 
     Args:
-        params: Shape and material from cfg.yml.
+        tile: Shapes from cfg.yml.
 
     Returns:
         One GateResult per gate.
-
-    Raises:
-        ValueError: thickness isn't stock for the material.
     """
-    process_for(params.material, params.thickness)
+    flush, floating = tile.flush_face, tile.floating_face
     return [
-        _gate(
-            "min_hole",
-            params.hole_diameter,
-            min_hole(params.material, params.thickness),
-        ),
-        _gate(
-            "edge_distance",
-            edge_distance(params),
-            min_edge_distance(params.material, params.thickness),
-        ),
+        _gate("flush_gap", TILE_PITCH - flush.side, gap_closers(flush)),
+        _gate("floating_gap", TILE_PITCH - floating.side, gap_closers(floating)),
+        _gate("thickness", SHEETS[floating.material].thinnest, flat_from(floating)),
+        _gate("edge_opening", edge_opening(floating), OPENING_LIMIT),
+        _gate("front_opening", front_opening(floating), OPENING_LIMIT),
     ]

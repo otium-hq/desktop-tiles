@@ -1,33 +1,22 @@
-"""Shop drawing: every dimension a shop needs to quote the part, measured from the model."""
+"""Face drawing: the dimensions a shop needs to quote it, measured from the design."""
 
 import pytest
 
-from cad.drawing.drawing import build_drawing, write_svg
+from cad.drawing.drawing import build_drawing
+from sim.config import load_design
 
 
-def test_drawing_dimensions_measure_the_part(params):
-    """Arrange: 100 sq, r10, 4 x d8 on d60, 6.35 thick. Act: build drawing. Assert: each dim measures its feature."""
+def test_drawing_dimensions_measure_the_face():
+    """Arrange: cfg.yml. Act: build drawing. Assert: side twice, thickness, pad centre from the centerline, pad side."""
     # Arrange
-    expected = [100.0, 10.0, 8.0, 60.0, 6.35]
+    expected = [26.0, 26.0, 2.0, 9.0, 4.0]
 
     # Act
-    doc = build_drawing(params)
-    dims = doc.modelspace().query("DIMENSION")
+    dims = (
+        build_drawing(load_design().tile.floating_face).modelspace().query("DIMENSION")
+    )
 
     # Assert
-    measured = sorted(d.get_measurement() for d in dims)
-    assert measured == pytest.approx(sorted(expected), abs=0.01)
-
-
-def test_svg_is_written(params, tmp_path):
-    """Arrange: drawing. Act: write SVG. Assert: an SVG with content."""
-    # Arrange
-    doc = build_drawing(params)
-    path = tmp_path / "coaster.svg"
-
-    # Act
-    write_svg(doc, path)
-
-    # Assert
-    text = path.read_text()
-    assert text.lstrip().startswith("<?xml") and "<svg" in text and len(text) > 1000
+    assert sorted(d.get_measurement() for d in dims) == pytest.approx(
+        sorted(expected), abs=0.01
+    )

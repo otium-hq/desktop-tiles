@@ -1,39 +1,26 @@
-"""Shop files: the STEP and the laser DXF describe the part we designed."""
+"""Shop files: what the laser cuts comes out at the size we designed."""
 
-import cadquery as cq
 import ezdxf
 import pytest
+from ezdxf import bbox
 
-from cad.model.coaster import build_coaster
-from cad.model.exports import write_laser_dxf, write_step
+from cad.model.sheet import write_sheet
+from sim.config import load_design
 
 
-def test_step_round_trips_to_the_same_volume(params, tmp_path):
-    """Arrange: coaster. Act: write STEP, read it back. Assert: same volume, so the shop gets our part."""
+def test_faces_are_drawn_bigger_by_the_kerf(tmp_path):
+    """Arrange: 26 mm face, 0.2 mm kerf, one straight and one diagonal. Act: write.
+
+    Assert: drawn 26.2, so it's cut at 26.0. The diagonal is that square on its corner: 26.2 x 1.4142.
+    """
     # Arrange
-    solid = build_coaster(params)
-    path = tmp_path / "coaster.step"
+    path = tmp_path / "sheet.dxf"
 
     # Act
-    write_step(solid, path)
-    back = cq.importers.importStep(str(path))
+    write_sheet(load_design().tile.floating_face, [0, 45], path)
+    cuts = list(ezdxf.readfile(path).modelspace().query('LWPOLYLINE[layer=="CUT"]'))
+    boxes = [bbox.extents([c]) for c in cuts]
 
     # Assert
-    assert back.val().Volume() == pytest.approx(solid.val().Volume(), rel=1e-6)
-
-
-def test_laser_dxf_has_outline_and_holes_on_cut_layer(params, tmp_path):
-    """Arrange: 4-hole coaster. Act: write DXF. Assert: CUT layer holds 4 circles and a closed outline, nothing elsewhere."""
-    # Arrange
-    path = tmp_path / "coaster.dxf"
-
-    # Act
-    write_laser_dxf(params, path)
-    msp = ezdxf.readfile(path).modelspace()
-
-    # Assert
-    layers = {e.dxf.layer for e in msp}
-    circles = [e for e in msp if e.dxftype() == "CIRCLE"]
-    assert layers == {"CUT"}
-    assert len(circles) == 4
-    assert all(c.dxf.radius == pytest.approx(4.0) for c in circles)
+    assert [b.size.x for b in boxes] == pytest.approx([26.2, 37.05], abs=0.01)
+    assert [b.center.x for b in boxes] == pytest.approx([0, 44], abs=0.001)

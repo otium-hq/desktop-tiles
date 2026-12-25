@@ -1,33 +1,34 @@
-"""The CAD solid matches the hand calc, so the shop files describe the part we designed."""
-
-import math
+"""The assembled tile: walnut face on foam pads over Framework's tile."""
 
 import pytest
 
-from cad.model.coaster import build_coaster
-from sim.constants import ureg
+from cad.model.tile import build_face, build_pads, load_blank
+from sim.config import load_design
 
 
-def test_volume_matches_hand_calc(params):
-    """Arrange: 100 mm square, r10 corners, 4 x d8 holes, 6.35 mm thick. Act: build. Assert: CAD volume = closed form."""
-    # Arrange: rounded square loses (4 - pi) r^2 at the corners; each hole removes pi (d/2)^2
-    area = 100.0**2 - (4 - math.pi) * 10.0**2 - 4 * math.pi * 4.0**2
-    expected = area * 6.35
-
+def test_pads_land_in_the_corners():
+    """Arrange: 26 mm face, 4 mm pads, 2 mm in. Act: build. Assert: centres 9 mm from the middle, both ways."""
     # Act
-    solid = build_coaster(params)
+    pads = build_pads(load_design().tile.floating_face).solids().vals()
+    centres = sorted((round(p.Center().x, 3), round(p.Center().y, 3)) for p in pads)
 
     # Assert
-    assert solid.val().Volume() == pytest.approx(expected, rel=1e-6)
+    assert centres == [(-9, -9), (-9, 9), (9, -9), (9, 9)]
 
 
-def test_bounding_box_is_side_by_side_by_thickness(params):
-    """Arrange: params. Act: build. Assert: bbox is 100 x 100 x 6.35 mm."""
+def test_face_stands_on_the_pads_and_nothing_overlaps():
+    """Arrange: blank 4.40 high, 2.2 foam, 2.0 walnut. Assert: top at 8.60, no shared volume."""
     # Arrange
-    t = params.thickness.to(ureg.mm).magnitude
+    face_cfg = load_design().tile.floating_face
+    blank, pads, face = load_blank(), build_pads(face_cfg), build_face(face_cfg)
 
     # Act
-    bb = build_coaster(params).val().BoundingBox()
+    top = face.val().BoundingBox().zmax
+    shared = [
+        a.intersect(b).solids().size()
+        for a, b in ((blank, pads), (pads, face), (blank, face))
+    ]
 
     # Assert
-    assert (bb.xlen, bb.ylen, bb.zlen) == pytest.approx((100.0, 100.0, t))
+    assert top == pytest.approx(8.60, abs=0.001)
+    assert shared == [0, 0, 0]

@@ -1,24 +1,23 @@
-"""Shop files (poe fab): STEP, laser DXF and drawing PDF, written only after the owner's sign-off.
+"""Full-set shop file (poe fab), written only after the owner signed off.
 
-Reason: looks and feel are a human call. The owner prints the prototype from output/prototype/,
-holds it, and records the sign-off in cfg.yml. Until then nothing a shop could cut leaves this repo.
+Reason: looks and feel are a human call. The owner holds a sample and records it in cfg.yml.
 """
 
 import sys
 from pathlib import Path
 from typing import Final
 
-from cad.drawing.drawing import build_drawing, write_pdf
-from cad.model.coaster import build_coaster
-from cad.model.exports import write_laser_dxf, write_step
+from cad.model.sheet import write_sheet
 from sim.config import Design, load_design
 from sim.gates import run_gates
 
 FAB_DIR: Final = Path("output/fab")
+# 21 faces: 15 straight or across, 6 diagonal, as in tile/pictures/front_floating.png
+FULL_SET: Final = [0] * 15 + [45] * 6
 
 
 def write_fab(design: Design, out_dir: Path) -> None:
-    """Write the shop files for a signed-off design that passes every gate.
+    """Write the sheet for one server front.
 
     Args:
         design: Everything cfg.yml holds.
@@ -29,16 +28,11 @@ def write_fab(design: Design, out_dir: Path) -> None:
         ValueError: a design gate fails.
     """
     if design.prototype_signoff is None:
-        raise PermissionError(
-            "prototype_signoff is null: print and hold the prototype first"
-        )
-    failed = [g for g in run_gates(design.coaster) if not g.passed]
+        raise PermissionError("prototype_signoff is null: hold a sample first")
+    failed = [g for g in run_gates(design.tile) if not g.passed]
     if failed:
         raise ValueError(f"design gates failed: {failed}")
-    params = design.coaster
-    write_step(build_coaster(params), out_dir / "coaster.step")
-    write_laser_dxf(params, out_dir / "coaster.dxf")
-    write_pdf(build_drawing(params), out_dir / "coaster_drawing.pdf")
+    write_sheet(design.tile.floating_face, FULL_SET, out_dir / "walnut_set.dxf")
 
 
 def main() -> int:
@@ -49,7 +43,7 @@ def main() -> int:
     except (PermissionError, ValueError) as refused:
         print(f"fab refused: {refused}")
         return 1
-    print(f"wrote {FAB_DIR}/coaster.step, coaster.dxf, coaster_drawing.pdf")
+    print(f"wrote {FAB_DIR}")
     return 0
 
 

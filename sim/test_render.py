@@ -1,25 +1,41 @@
-"""Website render: the part in its material, as a PNG at the asked size."""
+"""Pictures: the Blender still and the whole-front SVG."""
 
 import struct
+from pathlib import Path
 
+from cad.render.fronts import FRONTS, front_svg
 from cad.render.scene import render_still
+from sim.config import load_design
 
 
-def _png_size(path) -> tuple[int, int]:
+def _png_size(path: Path) -> tuple[int, int]:
     """Width and height from the PNG IHDR chunk."""
-    with open(path, "rb") as f:
-        header = f.read(24)
+    header = path.read_bytes()[:24]
     assert header[:8] == b"\x89PNG\r\n\x1a\n"
     return struct.unpack(">II", header[16:24])
 
 
-def test_render_writes_png_at_requested_size(params, tmp_path):
-    """Arrange: coaster, tiny size and few samples for speed. Act: render. Assert: PNG of that size."""
+def test_render_writes_png_at_requested_size(tmp_path):
+    """Arrange: tiny size, few samples. Act: render. Assert: PNG of that size."""
     # Arrange
-    path = tmp_path / "coaster.png"
+    path = tmp_path / "tile.png"
 
     # Act
-    render_still(params, path, resolution=(320, 240), samples=4)
+    render_still(
+        load_design().tile.floating_face, path, resolution=(320, 240), samples=4
+    )
 
     # Assert
     assert _png_size(path) == (320, 240)
+
+
+def test_front_picture_has_21_tiles():
+    """Arrange: every front. Act: draw. Assert: 21 tiles each."""
+    # Arrange
+    tile = load_design().tile
+
+    # Act
+    counts = [front_svg(tile, front).count('class="tile"') for front in FRONTS]
+
+    # Assert
+    assert counts == [21] * len(FRONTS)

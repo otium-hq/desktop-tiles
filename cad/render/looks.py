@@ -1,4 +1,4 @@
-"""How each material looks in a render. Choices tuned by eye, not sourced values."""
+"""How each material looks in a Blender render. Choices tuned by eye, not sourced values."""
 
 from typing import Final
 
@@ -15,12 +15,7 @@ class Look(BaseModel):
     roughness: float
 
 
-LOOKS: Final[dict[str, Look]] = {
-    # Reason: bead-blasted 6061 reads as light, slightly rough metal
-    "aluminum_6061": Look(
-        base_color=(0.91, 0.92, 0.93, 1.0), metallic=1.0, roughness=0.35
-    ),
-    "baltic_birch": Look(
-        base_color=(0.78, 0.62, 0.42, 1.0), metallic=0.0, roughness=0.6
-    ),
-}
+BLACK_PLASTIC: Final = Look(
+    base_color=(0.02, 0.02, 0.02, 1.0), metallic=0.0, roughness=0.6
+)
+WALNUT: Final = Look(base_color=(0.13, 0.06, 0.03, 1.0), metallic=0.0, roughness=0.5)

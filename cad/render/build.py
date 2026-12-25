@@ -1,4 +1,4 @@
-"""poe render: output/renders/coaster_<material>.png for the website."""
+"""poe render: output/renders/tile.png, one walnut tile up close."""
 
 from pathlib import Path
 from typing import Final
@@ -13,11 +13,10 @@ SAMPLES: Final = 128
 
 
 def main() -> None:
-    """Render the cfg.yml part in its material."""
-    params = load_design().coaster
+    """Render the cfg.yml tile."""
     RENDERS_DIR.mkdir(parents=True, exist_ok=True)
-    path = RENDERS_DIR / f"coaster_{params.material}.png"
-    render_still(params, path, RESOLUTION, SAMPLES)
+    path = RENDERS_DIR / "tile.png"
+    render_still(load_design().tile.floating_face, path, RESOLUTION, SAMPLES)
     print(f"wrote {path}")
 
 

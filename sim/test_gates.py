@@ -1,39 +1,43 @@
-"""Design gates: the part as designed is one the shop will make."""
+"""Design gates: faces never touch, stay flat, and let the air out."""
 
+import pytest
+
+from sim.config import FloatingFace, load_design
 from sim.constants import ureg
-from sim.gates import run_gates
+from sim.gates import edge_opening, run_gates
 
 
-def test_fixture_design_passes_every_gate(params):
-    """Arrange: d8 holes in .250 in aluminum, 16 mm from the edge. Act: gates. Assert: all pass."""
-    # Arrange: min hole 6.35 mm, min edge 9.525 mm; designed edge = 50 - 30 - 4 = 16 mm
+def _gate_passes(name: str, face: FloatingFace) -> bool:
+    """Swap in the face and read one gate."""
+    tile = load_design().tile.model_copy(update={"floating_face": face})
+    return {r.name: r.passed for r in run_gates(tile)}[name]
 
+
+def test_cfg_design_passes_every_gate():
+    """Arrange: cfg.yml. Act: gates. Assert: all pass."""
     # Act
-    results = run_gates(params)
+    results = run_gates(load_design().tile)
 
     # Assert
     assert all(r.passed for r in results), results
 
 
-def test_hole_smaller_than_thickness_fails_in_aluminum(params):
-    """Arrange: 5 mm holes in 6.35 mm aluminum. Act: gates. Assert: the hole gate fails."""
+def test_big_pads_choke_the_edge():
+    """Arrange: 10 mm pads, 4 x 6 x 2.2 x 0.85 = 45 mm2 left. Assert: the edge gate fails."""
     # Arrange
-    small = params.model_copy(update={"hole_diameter": 5.0 * ureg.mm})
+    face = load_design().tile.floating_face
+    choked = face.model_copy(update={"pad_side": 10 * ureg.mm})
 
-    # Act
-    results = {r.name: r for r in run_gates(small)}
-
-    # Assert
-    assert not results["min_hole"].passed
+    # Act / Assert
+    assert edge_opening(choked).magnitude == pytest.approx(44.9, abs=0.1)
+    assert not _gate_passes("edge_opening", choked)
 
 
-def test_holes_too_close_to_edge_fail(params):
-    """Arrange: ring at 80 mm, edge = 50 - 40 - 4 = 6 mm < 9.525 mm. Act: gates. Assert: edge gate fails."""
+def test_wide_face_would_cup():
+    """Arrange: 28 mm face, needs 2.15 mm of wood. Assert: 1.9 mm fails."""
     # Arrange
-    wide = params.model_copy(update={"hole_circle_diameter": 80.0 * ureg.mm})
+    face = load_design().tile.floating_face
+    wide = face.model_copy(update={"side": 28 * ureg.mm})
 
-    # Act
-    results = {r.name: r for r in run_gates(wide)}
-
-    # Assert
-    assert not results["edge_distance"].passed
+    # Act / Assert
+    assert not _gate_passes("thickness", wide)
