@@ -363,7 +363,7 @@ wheels = [
 ]
 
 [[package]]
-name = "desktop-tiles"
+name = "hardware"
 version = "1.0.0b0"
 source = { virtual = "." }
 dependencies = [

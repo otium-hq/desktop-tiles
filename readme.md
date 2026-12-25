@@ -1,18 +1,45 @@
-# desktop-tiles 🪑
+# hardware 🪑
 
-![](https://img.shields.io/gitlab/pipeline-status/otium-hq/desktop-tiles?branch=main&logo=gitlab)
+![](https://img.shields.io/gitlab/pipeline-status/otium-hq/hardware?branch=main&logo=gitlab)
 
-> Front tiles for the Framework Desktop that ships with OTIUM, in black, white and walnut. One parametric model, with material and size as settings. See the [system](../otium/readme.md).
+> Everything OTIUM makes or finishes itself: tiles, cases and stands. One repo, because the server and the TV streamer share a tile, and all of them share the same tools. See the [system](../otium/readme.md).
 
-## Tiles
+## Products
 
-One shape for every color. Walnut gets a plastic base because the clip hooks are too fine to cut in wood. The front holds 21 tiles, and they snap in by hand in any orientation.
+| Folder | What | Sets |
+|---|---|---|
+| `tile/` | walnut face on a clip base, for the server's front (21) and the streamer's (3) | walnut. Black and white use Framework's own black and gray tiles |
+| [`server-case/`](server-case/case_finishing.md) | Framework's own case, painted satin silver | white, walnut |
+| `tv-case/` | our case for the TV streamer, three tiles across the front | all |
+| `speaker-base/` | makes the Edifier D32 and the puck one unit | all |
+| `phone-case/` | the phone's case | all |
 
-| Set | Tile material |
-|---|---|
-| Black | PC+ABS |
-| White | PC+ABS |
-| Walnut | walnut face glued to a PC+ABS clip base |
+A folder appears when its work starts. Each one has its own sign-off and its own `order.md`.
+
+```
+              tile ──────────┬──────────────┐
+                             ▼              ▼
+ Framework's case ─► server front    streamer board ─► tv-case
+```
+
+> the streamer's board comes first: its size, ports and heat decide the case <br>
+> the case's front is a whole number of tiles, so a new tile is tested in both
+
+## From file to part
+
+```
+ tag tile-v1 ─► checks ─► release: files + order.md
+                                   │
+                        owner uploads, checks the price, pays
+                                   │
+                        samples arrive ─► what we found goes into order.md
+                                   │
+              good ─► owner signs off ─► tag the full set
+              bad ──► fix ─► next tag
+```
+
+> `order.md`: the shop, which file goes there, material, quantity, highest price, and what the sample has to answer <br>
+> a sample's tag works without the sign-off, a full set's doesn't
 
 ## Framework's tile
 

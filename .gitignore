@@ -34,3 +34,6 @@ spooles.out
 secrets.env
 *.log
 .claude/settings.local.json
+
+# Product photos from the makers, for the designer only
+/refs/
