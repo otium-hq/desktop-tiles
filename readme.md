@@ -8,7 +8,7 @@
 
 | Folder | What | Sets |
 |---|---|---|
-| `tile/` | walnut face on a clip base, for the server's front (21) and the streamer's (3) | walnut. Black and white use Framework's own black and gray tiles |
+| [`tile/`](tile/order.md) | walnut face on a clip base, for the server's front (21) and the streamer's (3) | walnut. Black and white use Framework's own black and gray tiles |
 | [`server-case/`](server-case/case_finishing.md) | Framework's own case, painted satin silver | white, walnut |
 | `tv-case/` | our case for the TV streamer, three tiles across the front | all |
 | `speaker-base/` | makes the Edifier D32 and the puck one unit | all |
@@ -62,16 +62,18 @@ Source files, all CC BY 4.0, in [Framework-Desktop/Tiles](https://github.com/Fra
 ## Workflow
 
 ```
-cfg.yml (shape, material) ─► CadQuery solid ─► cad/<part>.step            (inspect in FreeCAD)
-                                            ├► output/prototype/<part>.stl (owner prints it)
-                                            ├► drawing: DXF + SVG + PDF    (ezdxf dimensions)
-                                            └► render: PNG                 (Blender, for the website)
+cfg.yml (shape, material) ─► CadQuery solid ─► tile/base_*.step              (inspect in FreeCAD)
+                          │                 ├► output/prototype/base_*.stl  (owner prints it)
+                          │                 ├► tile/base_slotted_drawing.pdf
+                          │                 └► output/renders/tile.png      (Blender, for the website)
+                          ├► tile/ponoko_*_trial.dxf   (walnut faces, sample order)
+                          └► tile/pictures/front_*.png (the whole front, to pick a look)
 
             ┌─────────────────────────────────────────────────────────────┐
-            │  OWNER: print it, hold it, write prototype_signoff in cfg   │
+            │  OWNER: hold a sample, pick tile.front, sign off in cfg.yml │
             └─────────────────────────────────────────────────────────────┘
 
-poe fab ─► gates pass? signed off? ─► output/fab/: STEP, laser DXF, drawing PDF
+poe fab ─► gates pass? signed off? ─► output/fab/: laser DXF for 21 faces
 ```
 
 ## Commands
@@ -84,6 +86,7 @@ uv run poe validate-model
 uv run poe build
 uv run poe drawing
 uv run poe render
+uv run poe fronts
 uv run poe fab
 ```
 
