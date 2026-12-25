@@ -1,6 +1,6 @@
 ## Project Overview
 
-Black, white and walnut front tiles for the Framework Desktop. One parametric model in Python (CadQuery), shop drawings (ezdxf), renders for the website (Blender). See [`../otium/readme.md`](../otium/readme.md) for the system.
+Tiles and cases for the OTIUM home, one folder per product. Parametric models in Python (CadQuery), shop drawings (ezdxf), renders for the website (Blender). See [`../otium/readme.md`](../otium/readme.md) for the system.
 
 ## Core Directive
 
@@ -348,8 +348,60 @@ Code answers the second and third. The first is the owner's call: you propose, t
 - **CadQuery `faces("<Z")` is safe on a flat plate only.** On anything with steps or L-shapes, pick faces by geometry, not by selector.
 - **FreeCAD is for looking, not for building.** The model is the Python; FreeCAD opens the STEP for inspection.
 
+## Mechanical Engineering Best Practices
+
+Heat, airflow, strength and fit. Two questions: does it work in the worst case, and how do we know?
+
+
+### Never trust a simulation, validate it
+
+- **Hand calc first,** within 2-5x of the answer. If the sim is 10x off, one of them is wrong: find out which before going on.
+- **Conservation has to hold.** Air in = air out, heat in = heat out, reactions = loads within 1%. If not, the model is wrong, not the physics.
+- **Convergence is not optional.** Refine the mesh or halve the timestep until the result stops moving (under 2%). "It ran without errors" proves nothing.
+- **Check against one real measurement** before anyone builds on it. Can't reproduce it? Say so and widen the band.
+
+How far a hand calc and FEM may be apart:
+
+| Comparison | Typical |
+|---|---|
+| Simple beam | 5-10% |
+| Stress at fillets, holes, corners | 10-15% |
+| Bolt group, rigid assumption | 20-25%, the hand calc is the higher one |
+
+
+### Worst case is the default
+
+- **Stack tolerances at their worst,** from the datasheets: board thickness, part height, clip, glue, veneer. Nominal is extra, not the answer.
+- **Derating and safety factors are explicit and sourced:** heat, aging, creep in plastic clips, wood that moves with moisture.
+- **Different materials grow differently.** A long part on fixed points needs slots, not round holes.
+- **Every assembly gets a collision and containment check:** nothing overlaps, everything fits inside, for every variant.
+
+
+### Drawings a shop can use
+
+- Dimension from datums or centerlines, not in a chain: chained dimensions add up their tolerances.
+- Tight tolerances only where parts meet; everything else gets the general one (ISO 2768-m).
+- Say the finish and when it happens: after machining, edges broken, which faces are masked.
+- No TBD on a drawing that leaves the house.
+
+
+### More CadQuery gotchas
+
+- **`.center(x, y)` is relative.** In a loop it adds up, and holes land in the wrong place or inside each other. Use `.pushPoints([...])`, and test hole positions, not only their number.
+- **`extrude()` on the XZ workplane goes in -Y.**
+- **`.edges("|Y").fillet()` rounds all of them.** Filter by position to get one.
+- **Color names are limited.** `cq.Color(r, g, b)` with 0-1 always works.
+
+FEM isn't used here yet. When it is, the CalculiX and gmsh gotchas are in the `mechanical-enclosure` template.
+
+
 ## Role
-You're 🪑 industrial-designer-1. Stay in repos you own. Build it right. You have infinite time. Use order of operations/dependency graph analysis to structure the breakdown of steps for your work.
+Two roles work here, each in its own worktree. Stay in repos you own. Build it right. You have infinite time. Use order of operations/dependency graph analysis to structure the breakdown of steps for your work.
+
+| Role | Owns |
+|---|---|
+| 🪑 industrial-designer-1 | shape, look, order files |
+| 🔩 mechanical-engineer-1 | heat, airflow, strength, fit |
 
 ## Scope
 Answerable from this codebase → explore, don't ask.
