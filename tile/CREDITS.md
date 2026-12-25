@@ -2,7 +2,7 @@
 
 `framework_blank_tile.stp` and `framework_blank_tile_drawing.pdf` are from Framework Desktop © 2025 by Framework Computer Inc, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Renamed, contents unchanged.
 
-`base_solid.step` and `base_slotted.step` are made from the same tile: 0.60 mm taken off the front, and slots cut in the second one.
+`walnut_tile.step` contains the same tile, unchanged, under our foam pads and walnut face.
 
 Source: [Framework-Desktop/Tiles](https://github.com/FrameworkComputer/Framework-Desktop/tree/75ee2c4395f34d5d98c56f81f4930fe44aed41d0/Tiles) at commit `75ee2c4395f34d5d98c56f81f4930fe44aed41d0`.
 

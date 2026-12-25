@@ -8,7 +8,7 @@
 
 | Folder | What | Sets |
 |---|---|---|
-| [`tile/`](tile/order.md) | walnut face on a clip base, for the server's front (21) and the streamer's (3) | walnut. Black and white use Framework's own black and gray tiles |
+| [`tile/`](tile/order.md) | solid walnut face floating on Framework's slotted tile, for the server's front (21) and the streamer's (3) | walnut. Black and white use Framework's own black and gray tiles |
 | [`server-case/`](server-case/case_finishing.md) | Framework's own case, painted satin silver | white, walnut |
 | `tv-case/` | our case for the TV streamer, three tiles across the front | all |
 | `speaker-base/` | makes the Edifier D32 and the puck one unit | all |
@@ -62,15 +62,14 @@ Source files, all CC BY 4.0, in [Framework-Desktop/Tiles](https://github.com/Fra
 ## Workflow
 
 ```
-cfg.yml (shape, material) ─► CadQuery solid ─► tile/base_*.step              (inspect in FreeCAD)
-                          │                 ├► output/prototype/base_*.stl  (owner prints it)
-                          │                 ├► tile/base_slotted_drawing.pdf
+cfg.yml (shape, material) ─► CadQuery solid ─► tile/walnut_tile.step         (inspect in FreeCAD)
+                          │                 ├► tile/walnut_face_drawing.pdf  (for a wood shop)
                           │                 └► output/renders/tile.png      (Blender, for the website)
                           ├► tile/ponoko_*_trial.dxf   (walnut faces, sample order)
                           └► tile/pictures/front_*.png (the whole front, to pick a look)
 
             ┌─────────────────────────────────────────────────────────────┐
-            │  OWNER: hold a sample, pick tile.front, sign off in cfg.yml │
+            │  OWNER: hold a sample, write prototype_signoff in cfg.yml   │
             └─────────────────────────────────────────────────────────────┘
 
 poe fab ─► gates pass? signed off? ─► output/fab/: laser DXF for 21 faces
