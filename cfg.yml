@@ -1,16 +1,24 @@
-# Coaster design inputs. Quantity strings, e.g. "100 mm". null = not chosen yet.
-# Build, validate and tests refuse to run on null.
-coaster:
-  # Key into sim/materials.py: aluminum_6061 or baltic_birch.
-  material: aluminum_6061
-  # Must be a stock thickness the shop sells for this material, see sim/materials.py.
-  thickness: "0.250 in"
-  side: "100 mm"
-  corner_radius: "8 mm"
-  hole_diameter: "8 mm"
-  hole_count: 8
-  # Hole centres sit on this circle, centred on the coaster.
-  hole_circle_diameter: "60 mm"
-# Looks and feel are the owner's call. Print the prototype (output/prototype/), hold it,
-# then write "YYYY-MM-DD <name>" here. poe fab refuses to write shop files while this is null.
+# Tile inputs. Quantity strings, e.g. "27.8 mm". null = not chosen yet.
+tile:
+  # The owner's pick: solid, slotted or floating. poe fab refuses while it's null.
+  front: null
+  # Veneer glued flat on a tile. Used by the solid and slotted fronts.
+  flush_face:
+    material: walnut_veneer
+    side: "27.8 mm"
+  # Solid wood on foam pads, so air leaves around its edge.
+  floating_face:
+    material: walnut_hardwood
+    side: "26.0 mm"
+    standoff: "1.1 mm"
+  slots:
+    count: 3
+    width: "2.4 mm"
+    length: "19 mm"
+    pitch: "4.6 mm"
+    # Bar across the middle of each slot, in the plastic base only. Keeps it stiff.
+    crossbar: "2.2 mm"
+    # The face's slots are this much bigger on every side, so glue and laser errors don't show.
+    face_margin: "0.3 mm"
+# Looks and feel are the owner's call. Hold a sample, then write "YYYY-MM-DD <name>" here.
 prototype_signoff: null

@@ -8,10 +8,11 @@ from pathlib import Path
 from typing import Final
 
 import bpy
+import cadquery as cq
 
-from cad.model.coaster import build_coaster
-from cad.render.looks import LOOKS
-from sim.config import CoasterParams
+from cad.model.tile import build_base, build_face
+from cad.render.looks import BLACK_PLASTIC, WALNUT, Look
+from sim.config import Tile
 
 MM_TO_M: Final = 0.001
 # Reason: 0.05 mm chord error keeps hole edges smooth at website sizes without a huge mesh
@@ -23,10 +24,9 @@ WORLD_STRENGTH: Final = 0.25
 CAMERA_OFFSET: Final = (1.1, -1.5, 1.3)
 
 
-def _part_mesh(params: CoasterParams) -> bpy.types.Object:
-    """Tessellate the coaster solid into a Blender object, in metres."""
-    shape = build_coaster(params).val()
-    verts, tris = shape.tessellate(TESSELLATION_MM)
+def _part_mesh(solid: cq.Workplane) -> bpy.types.Object:
+    """Tessellate a solid into a Blender object, in metres."""
+    verts, tris = solid.val().tessellate(TESSELLATION_MM)
     mesh = bpy.data.meshes.new("part")
     mesh.from_pydata(
         [(v.x * MM_TO_M, v.y * MM_TO_M, v.z * MM_TO_M) for v in verts], [], tris
@@ -37,10 +37,9 @@ def _part_mesh(params: CoasterParams) -> bpy.types.Object:
     return obj
 
 
-def _apply_look(obj: bpy.types.Object, material: str) -> None:
-    """Give the object the Principled material for its cfg material."""
-    look = LOOKS[material]
-    mat = bpy.data.materials.new(material)
+def _apply_look(obj: bpy.types.Object, look: Look) -> None:
+    """Give the object a Principled material."""
+    mat = bpy.data.materials.new("look")
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = look.base_color
     bsdf.inputs["Metallic"].default_value = look.metallic
@@ -77,19 +76,23 @@ def _camera(size_m: float) -> None:
 
 
 def render_still(
-    params: CoasterParams, path: Path, resolution: tuple[int, int], samples: int
+    tile: Tile, path: Path, resolution: tuple[int, int], samples: int
 ) -> None:
-    """Render one PNG of the part in its material.
+    """Render one PNG of the slotted walnut tile on its thin base.
 
     Args:
-        params: Shape and material from cfg.yml.
+        tile: Shapes from cfg.yml.
         path: Destination .png file.
         resolution: Width and height in pixels.
         samples: Cycles samples per pixel; more is cleaner and slower.
     """
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    part = _part_mesh(params)
-    _apply_look(part, params.material)
+    base = build_base(tile, slotted=True)
+    top = base.val().BoundingBox().zmax
+    face = build_face(tile, tile.flush_face, slotted=True).translate((0, 0, top))
+    part = _part_mesh(base)
+    _apply_look(part, BLACK_PLASTIC)
+    _apply_look(_part_mesh(face), WALNUT)
     size_m = max(part.dimensions)
     _floor_and_light(size_m)
     _camera(size_m)

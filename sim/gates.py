@@ -1,19 +1,33 @@
-"""Design gates: stock thickness, minimum hole, hole-to-edge distance.
-
-Each gate compares a designed value with the shop's limit. A non-stock thickness raises
-in process_for before any gate runs, so the other gates never see a thickness the shop can't supply.
-"""
+"""Design gates: the shops' limits, and the base surviving a thumb. Each compares designed with limit."""
 
 import pint
 from pydantic import BaseModel, ConfigDict
 
-from sim.config import CoasterParams
-from sim.constants import ureg
-from sim.dfm import min_edge_distance, min_hole, process_for
+from sim.config import Face, Tile
+from sim.constants import (
+    HOOK_LINE,
+    HOOK_POST,
+    SKIN_BACK,
+    TILE_HEIGHT,
+    TILE_PITCH,
+    ureg,
+)
+from sim.materials import (
+    GLUE_ACCURACY,
+    LASER_ACCURACY,
+    MOISTURE_SWING,
+    SAFETY_FACTOR,
+    SHEETS,
+    SLA_MIN_HOLE,
+    SLA_MIN_WALL,
+    SLA_TENSILE,
+    THUMB_PRESS,
+    WALNUT_SWELL,
+)
 
 
 class GateResult(BaseModel):
-    """One gate: what we designed, the shop's limit, and whether designed >= limit."""
+    """One gate: what we designed, the limit, and whether designed >= limit."""
 
     model_config = ConfigDict(arbitrary_types_allowed=True, frozen=True)
 
@@ -24,44 +38,66 @@ class GateResult(BaseModel):
 
 
 def _gate(name: str, designed: pint.Quantity, limit: pint.Quantity) -> GateResult:
-    """Pass when designed >= limit, compared in mm."""
-    d, lim = designed.to(ureg.mm), limit.to(ureg.mm)
+    """Pass when designed >= limit."""
     return GateResult(
-        name=name, designed=d, limit=lim, passed=d.magnitude >= lim.magnitude
+        name=name, designed=designed, limit=limit, passed=bool(designed >= limit)
     )
 
 
-def edge_distance(params: CoasterParams) -> pint.Quantity:
-    """Closest hole edge to the part edge.
+def base_skin(tile: Tile) -> pint.Quantity:
+    """Thinnest wall left behind the face in the thin base: the base is cut for the thickest veneer."""
+    return TILE_HEIGHT - SKIN_BACK - SHEETS[tile.flush_face.material].thickest
 
-    Reason: a hole at angle a sits side/2 - ring*cos(a) - d/2 from the nearest straight edge, smallest
-    at a = 0, so side/2 - ring - d/2 bounds every hole. Valid while the holes stay clear of the corner arcs.
+
+def slot_to_hook(tile: Tile) -> pint.Quantity:
+    """Plastic between the outer slot's round end and the hook's inner side."""
+    slots = tile.slots
+    end_x = (slots.count - 1) / 2 * slots.pitch
+    end_y = (slots.length - slots.width) / 2
+    return (HOOK_LINE - end_x - end_y) / 2**0.5 - slots.width / 2
+
+
+def press_strength(tile: Tile) -> pint.Quantity:
+    """Force that breaks the base's inner bars.
+
+    Reason: worst case, the inner bars carry the whole thumb and the glued veneer helps nothing.
+    Bar fixed at both ends, load in the middle: M = F L / 8, stress = M / (b h^2 / 6).
     """
-    return params.side / 2 - params.hole_circle_diameter / 2 - params.hole_diameter / 2
+    slots, skin = tile.slots, base_skin(tile)
+    bars = (slots.count - 1) * (slots.pitch - slots.width)
+    span = (slots.length - slots.crossbar) / 2
+    return (SLA_TENSILE * bars * skin**2 / 6 * 8 / span).to(ureg.N)
 
 
-def run_gates(params: CoasterParams) -> list[GateResult]:
+def face_gap(face: Face) -> tuple[pint.Quantity, pint.Quantity]:
+    """Gap between two faces, and the worst that can close it.
+
+    Reason: both cut big, both glued towards each other, both swollen by damp air.
+    """
+    swell = face.side * WALNUT_SWELL * MOISTURE_SWING
+    return TILE_PITCH - face.side, LASER_ACCURACY + 2 * GLUE_ACCURACY + swell
+
+
+def run_gates(tile: Tile) -> list[GateResult]:
     """Run every gate against the design.
 
     Args:
-        params: Shape and material from cfg.yml.
+        tile: Shapes from cfg.yml.
 
     Returns:
         One GateResult per gate.
-
-    Raises:
-        ValueError: thickness isn't stock for the material.
     """
-    process_for(params.material, params.thickness)
+    slots = tile.slots
+    veneer = SHEETS[tile.flush_face.material]
+    strip = slots.pitch - slots.width - 2 * slots.face_margin
     return [
-        _gate(
-            "min_hole",
-            params.hole_diameter,
-            min_hole(params.material, params.thickness),
-        ),
-        _gate(
-            "edge_distance",
-            edge_distance(params),
-            min_edge_distance(params.material, params.thickness),
-        ),
+        # Reason: both edges of a strip can be off by the laser's accuracy
+        _gate("veneer_strip", strip - 2 * LASER_ACCURACY, veneer.min_feature),
+        _gate("face_margin", slots.face_margin, LASER_ACCURACY + GLUE_ACCURACY),
+        _gate("flush_gap", *face_gap(tile.flush_face)),
+        _gate("floating_gap", *face_gap(tile.floating_face)),
+        _gate("base_bar", slots.pitch - slots.width, SLA_MIN_WALL),
+        _gate("base_slot", slots.width, SLA_MIN_HOLE),
+        _gate("slot_to_hook", slot_to_hook(tile), HOOK_POST),
+        _gate("press_strength", press_strength(tile), SAFETY_FACTOR * THUMB_PRESS),
     ]

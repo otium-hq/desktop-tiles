@@ -1,39 +1,39 @@
-"""Shop files: the STEP and the laser DXF describe the part we designed."""
+"""Shop files: what the laser cuts comes out at the size we designed."""
 
-import cadquery as cq
 import ezdxf
 import pytest
+from ezdxf import bbox
 
-from cad.model.coaster import build_coaster
-from cad.model.exports import write_laser_dxf, write_step
+from cad.model.sheet import Part, write_sheet
+from sim.config import load_design
 
 
-def test_step_round_trips_to_the_same_volume(params, tmp_path):
-    """Arrange: coaster. Act: write STEP, read it back. Assert: same volume, so the shop gets our part."""
+def test_face_is_drawn_bigger_by_the_kerf(tmp_path):
+    """Arrange: one 27.8 mm face, 0.2 mm kerf. Act: write the sheet. Assert: drawn 28.0, so it's cut at 27.8."""
     # Arrange
-    solid = build_coaster(params)
-    path = tmp_path / "coaster.step"
+    tile = load_design().tile
+    path = tmp_path / "sheet.dxf"
 
     # Act
-    write_step(solid, path)
-    back = cq.importers.importStep(str(path))
+    write_sheet(tile, tile.flush_face, [Part(slotted=False, grain_deg=0)], path)
+    cuts = ezdxf.readfile(path).modelspace().query('*[layer=="CUT"]')
 
     # Assert
-    assert back.val().Volume() == pytest.approx(solid.val().Volume(), rel=1e-6)
+    assert bbox.extents(cuts).size.x == pytest.approx(28.0, abs=0.001)
 
 
-def test_laser_dxf_has_outline_and_holes_on_cut_layer(params, tmp_path):
-    """Arrange: 4-hole coaster. Act: write DXF. Assert: CUT layer holds 4 circles and a closed outline, nothing elsewhere."""
+def test_slotted_face_has_smaller_drawn_slots(tmp_path):
+    """Arrange: 3.0 mm face slots. Act: write. Assert: outline plus 3 slots, each drawn 2.8 wide."""
     # Arrange
-    path = tmp_path / "coaster.dxf"
+    tile = load_design().tile
+    path = tmp_path / "sheet.dxf"
 
     # Act
-    write_laser_dxf(params, path)
-    msp = ezdxf.readfile(path).modelspace()
+    write_sheet(tile, tile.flush_face, [Part(slotted=True, grain_deg=0)], path)
+    cuts = list(ezdxf.readfile(path).modelspace().query('LWPOLYLINE[layer=="CUT"]'))
+    heights = sorted(bbox.extents([c]).size.y for c in cuts)
+    centres = sorted(bbox.extents([c]).center.y for c in cuts)
 
     # Assert
-    layers = {e.dxf.layer for e in msp}
-    circles = [e for e in msp if e.dxftype() == "CIRCLE"]
-    assert layers == {"CUT"}
-    assert len(circles) == 4
-    assert all(c.dxf.radius == pytest.approx(4.0) for c in circles)
+    assert heights == pytest.approx([2.8, 2.8, 2.8, 28.0], abs=0.001)
+    assert centres == pytest.approx([-4.6, 0, 0, 4.6], abs=0.001)

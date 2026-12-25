@@ -1,39 +1,40 @@
-"""Design gates: the part as designed is one the shop will make."""
+"""Design gates: the shops can make it, and it survives being clipped in."""
 
+from sim.config import load_design
 from sim.constants import ureg
 from sim.gates import run_gates
 
 
-def test_fixture_design_passes_every_gate(params):
-    """Arrange: d8 holes in .250 in aluminum, 16 mm from the edge. Act: gates. Assert: all pass."""
-    # Arrange: min hole 6.35 mm, min edge 9.525 mm; designed edge = 50 - 30 - 4 = 16 mm
-
+def test_cfg_design_passes_every_gate():
+    """Arrange: cfg.yml. Act: gates. Assert: all pass."""
     # Act
-    results = run_gates(params)
+    results = run_gates(load_design().tile)
 
     # Assert
     assert all(r.passed for r in results), results
 
 
-def test_hole_smaller_than_thickness_fails_in_aluminum(params):
-    """Arrange: 5 mm holes in 6.35 mm aluminum. Act: gates. Assert: the hole gate fails."""
+def test_strips_too_thin_to_laser_fail():
+    """Arrange: slots 3.6 mm apart, so veneer strips of 0.6 mm. Assert: the strip gate fails."""
     # Arrange
-    small = params.model_copy(update={"hole_diameter": 5.0 * ureg.mm})
+    tile = load_design().tile
+    tight = tile.slots.model_copy(update={"pitch": 3.6 * ureg.mm})
 
     # Act
-    results = {r.name: r for r in run_gates(small)}
+    results = {r.name: r for r in run_gates(tile.model_copy(update={"slots": tight}))}
 
     # Assert
-    assert not results["min_hole"].passed
+    assert not results["veneer_strip"].passed
 
 
-def test_holes_too_close_to_edge_fail(params):
-    """Arrange: ring at 80 mm, edge = 50 - 40 - 4 = 6 mm < 9.525 mm. Act: gates. Assert: edge gate fails."""
+def test_slots_reaching_a_hook_fail():
+    """Arrange: slots 7.0 mm apart, so the outer ones run into the hooks. Assert: the hook gate fails."""
     # Arrange
-    wide = params.model_copy(update={"hole_circle_diameter": 80.0 * ureg.mm})
+    tile = load_design().tile
+    wide = tile.slots.model_copy(update={"pitch": 7.0 * ureg.mm})
 
     # Act
-    results = {r.name: r for r in run_gates(wide)}
+    results = {r.name: r for r in run_gates(tile.model_copy(update={"slots": wide}))}
 
     # Assert
-    assert not results["edge_distance"].passed
+    assert not results["slot_to_hook"].passed

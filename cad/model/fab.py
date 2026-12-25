@@ -1,16 +1,14 @@
-"""Shop files (poe fab): STEP, laser DXF and drawing PDF, written only after the owner's sign-off.
+"""Full-set shop file (poe fab), written only after the owner picked a front and signed off.
 
-Reason: looks and feel are a human call. The owner prints the prototype from output/prototype/,
-holds it, and records the sign-off in cfg.yml. Until then nothing a shop could cut leaves this repo.
+Reason: looks and feel are a human call. The owner holds a sample and records it in cfg.yml.
 """
 
 import sys
 from pathlib import Path
 from typing import Final
 
-from cad.drawing.drawing import build_drawing, write_pdf
-from cad.model.coaster import build_coaster
-from cad.model.exports import write_laser_dxf, write_step
+from cad.model.build import DIAGONAL, SLOTTED, STRAIGHT
+from cad.model.sheet import write_sheet
 from sim.config import Design, load_design
 from sim.gates import run_gates
 
@@ -18,27 +16,32 @@ FAB_DIR: Final = Path("output/fab")
 
 
 def write_fab(design: Design, out_dir: Path) -> None:
-    """Write the shop files for a signed-off design that passes every gate.
+    """Write the 21-face sheet for the picked front.
 
     Args:
         design: Everything cfg.yml holds.
         out_dir: Destination folder; must exist.
 
     Raises:
-        PermissionError: prototype_signoff is null.
+        PermissionError: no front picked, or prototype_signoff is null.
         ValueError: a design gate fails.
     """
-    if design.prototype_signoff is None:
+    tile = design.tile
+    if tile.front is None or design.prototype_signoff is None:
         raise PermissionError(
-            "prototype_signoff is null: print and hold the prototype first"
+            "tile.front or prototype_signoff is null: hold a sample first"
         )
-    failed = [g for g in run_gates(design.coaster) if not g.passed]
+    failed = [g for g in run_gates(tile) if not g.passed]
     if failed:
         raise ValueError(f"design gates failed: {failed}")
-    params = design.coaster
-    write_step(build_coaster(params), out_dir / "coaster.step")
-    write_laser_dxf(params, out_dir / "coaster.dxf")
-    write_pdf(build_drawing(params), out_dir / "coaster_drawing.pdf")
+    match tile.front:
+        case "slotted":
+            face, parts = tile.flush_face, [SLOTTED] * 12 + [STRAIGHT] * 9
+        case "solid":
+            face, parts = tile.flush_face, [STRAIGHT] * 14 + [DIAGONAL] * 7
+        case "floating":
+            face, parts = tile.floating_face, [STRAIGHT] * 14 + [DIAGONAL] * 7
+    write_sheet(tile, face, parts, out_dir / f"ponoko_{tile.front}_set.dxf")
 
 
 def main() -> int:
@@ -49,7 +52,7 @@ def main() -> int:
     except (PermissionError, ValueError) as refused:
         print(f"fab refused: {refused}")
         return 1
-    print(f"wrote {FAB_DIR}/coaster.step, coaster.dxf, coaster_drawing.pdf")
+    print(f"wrote {FAB_DIR}")
     return 0
 
 
