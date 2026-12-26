@@ -291,19 +291,19 @@ Code answers the second and third. The first is the owner's call: you propose, t
 ### Where you stop and ask
 
 - **Looks and feel are the owner's.** Proportions, radii that change the feel, material and finish, anything you'd judge by eye. Offer a recommendation with one reason, then wait.
-- **The owner holds every prototype before a shop sees it.** `poe build` writes `output/prototype/` (STL) for their printer. They write `prototype_signoff: "YYYY-MM-DD <name>"` in `cfg.yml` by hand. `poe fab` refuses while it's null. Never set it yourself, and never write shop files around the gate.
+- **The owner holds every prototype before a shop sees it.** They write `prototype_signoff: "YYYY-MM-DD <name>"` in `cfg.yml` by hand. `poe <product>-fab` refuses while it's null. Never set it yourself, and never write shop files around the gate.
 
 
 ### One model per part, everything a setting
 
 - Shape and material live in `cfg.yml`. `null` means not chosen yet, and every command refuses to run on it.
 - Sketch first, solid second: `cq.Sketch` holds the cut profile, the solid is its extrusion, and the laser DXF is the solid's flat face. STEP, STL, DXF and drawing all come from one shape, so they can't drift apart.
-- Bought parts (a speaker, a phone, a third-party CAD file) come in with `cq.importers.importStep`. Their dimensions go in `sim/constants.py` with the source, like any other sourced value.
+- Bought parts (a speaker, a phone, a third-party CAD file) come in with `cq.importers.importStep`. Their dimensions go in the product's `sim/constants.py` with the source, like any other sourced value.
 
 
 ### Shop rules come from the shop
 
-- Every rule in `sim/materials.py` names the page it came from. Where two of the shop's pages disagree, the stricter one wins, with both quoted.
+- Every rule in the product's `sim/materials.py` names the page it came from. Where two of the shop's pages disagree, the stricter one wins, with both quoted.
 - **Stock thickness is never rounded.** A thickness the shop doesn't sell is an error, not the nearest sheet.
 - Rules that bite, SendCutSend as the example shop:
   - Laser holes and cutouts: at least 50% of thickness (sheet-cutting guide). Material pages can be stricter: 6061 says no smaller than the thickness.
@@ -314,27 +314,28 @@ Code answers the second and third. The first is the owner's call: you propose, t
 
 ### Outputs
 
+All inside the product's folder. Its commands start with its name: `poe tile-build`.
+
 | File | Who it's for | Made by |
 |---|---|---|
-| `output/prototype/*.stl` | the owner's printer | `poe build` |
-| `cad/*.step` | inspection in FreeCAD | `poe build` |
-| `output/drawings/*_drawing.{dxf,svg,pdf}` | web (SVG), shops (PDF) | `poe drawing` |
-| `output/renders/*.png` | the website | `poe render` |
-| `output/fab/` STEP, laser DXF, drawing PDF | the shop, after sign-off | `poe fab` |
+| `cad/*.step` | inspection in FreeCAD | `<product>-build` |
+| `order/` | the shops: sheets, drawing PDF, `order.md` | `<product>-build`, `<product>-drawing` |
+| `output/renders/*.png` | the website | `<product>-render` |
+| `output/fab/` | the shop, full set, after sign-off | `<product>-fab` |
 
 
 ### Poe tasks
 
 | Task | What it does |
 |------|-------------|
-| checks | black + ruff |
-| sim | pytest: config, shop rules, geometry vs hand calc, exports, drawing, render, fab gate |
-| validate-model | shop gates, solid validity, mass with its band |
-| build | STEP to inspect, STL to print |
-| drawing | dimensioned drawing, DXF + SVG + PDF |
-| render | website PNG in the cfg material |
-| fab | shop files, refused until signed off and every gate passes |
-| inspect-model | open the STEP in FreeCAD |
+| checks | black + ruff, all products |
+| sim | pytest, all products |
+| `<product>-validate` | shop gates, solid validity, mass with its band |
+| `<product>-build` | STEP to inspect, files for the shops |
+| `<product>-drawing` | dimensioned drawing |
+| `<product>-render` | website PNG in the cfg material |
+| `<product>-fab` | full-set files, refused until signed off and every gate passes |
+| `<product>-inspect` | open the STEP in FreeCAD |
 
 
 ### Gotchas

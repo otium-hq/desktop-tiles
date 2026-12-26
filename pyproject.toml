@@ -26,15 +26,15 @@ dev = [
 format = "black ."
 lint = "ruff check"
 checks = ["format", "lint"]
-sim = "pytest -vv sim/"
-cover = "pytest -vv --cov sim/"
-validate-model = { cmd = "python cad/model/validate_model.py", env = { PYTHONPATH = "." } }
-build = { cmd = "python cad/model/build.py", env = { PYTHONPATH = "." } }
-drawing = { cmd = "python cad/drawing/build.py", env = { PYTHONPATH = "." } }
-render = { cmd = "python cad/render/build.py", env = { PYTHONPATH = "." } }
-fronts = { cmd = "python cad/render/fronts.py", env = { PYTHONPATH = "." } }
-fab = { cmd = "python cad/model/fab.py", env = { PYTHONPATH = "." } }
-inspect-model = "bash -c 'nohup freecad tile/walnut_tile.step &>/dev/null &'"
+sim = "pytest -vv"
+cover = "pytest -vv --cov"
+tile-validate = "python -m tile.cad.model.validate_model"
+tile-build = "python -m tile.cad.model.build"
+tile-drawing = "python -m tile.cad.drawing.build"
+tile-render = "python -m tile.cad.render.build"
+tile-fronts = "python -m tile.cad.render.fronts"
+tile-fab = "python -m tile.cad.model.fab"
+tile-inspect = "bash -c 'nohup freecad tile/cad/walnut_tile.step &>/dev/null &'"
 
 [tool.coverage.run]
 omit = ["*/test_*.py"]
